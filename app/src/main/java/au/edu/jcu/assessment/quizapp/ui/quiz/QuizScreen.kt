@@ -62,6 +62,7 @@ fun QuizScreen(
         when {
             state.errorMessage != null -> ErrorPanel(
                 message = state.errorMessage!!,
+                isLoading = state.isLoading,
                 onRetry = { quizViewModel.startQuiz(settings) },
                 onBack = onBackHome
             )
@@ -101,7 +102,12 @@ private fun LoadingPanel() {
 }
 
 @Composable
-private fun ErrorPanel(message: String, onRetry: () -> Unit, onBack: () -> Unit) {
+private fun ErrorPanel(
+    message: String,
+    isLoading: Boolean,
+    onRetry: () -> Unit,
+    onBack: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -111,9 +117,19 @@ private fun ErrorPanel(message: String, onRetry: () -> Unit, onBack: () -> Unit)
         Spacer(Modifier.height(8.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onRetry) { Text("Retry") }
+        Button(
+            onClick = onRetry,
+            enabled = !isLoading
+        ) {
+            Text(if (isLoading) "Loading..." else "Retry")
+        }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) { Text("Back to Home") }
+        TextButton(
+            onClick = onBack,
+            enabled = !isLoading
+        ) {
+            Text("Back to Home")
+        }
     }
 }
 

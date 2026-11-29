@@ -18,5 +18,6 @@ data class QuestionDto(
 @Serializable
 data class QuizResponse(
     @SerialName("response_code") val responseCode: Int,
-    val results: List<QuestionDto>
+    val results: List<QuestionDto> = emptyList(),
+    val result: List<QuestionDto> = emptyList()
 )

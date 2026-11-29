@@ -1,5 +1,6 @@
 package au.edu.jcu.assessment.quizapp.data.repository
 
+import java.io.IOException
 import au.edu.jcu.assessment.quizapp.data.local.AppDao
 import au.edu.jcu.assessment.quizapp.data.local.ResultEntity
 import au.edu.jcu.assessment.quizapp.data.local.SettingEntity
@@ -24,16 +25,24 @@ class QuizRepository(
             category = settings.categoryId,
             difficulty = settings.difficulty
         )
-        return response.results.map { dto ->
-            val correct = HtmlDecoder.decode(dto.correctAnswer)
-            val incorrect = dto.incorrectAnswers.map { HtmlDecoder.decode(it) }
-            Question(
-                category = HtmlDecoder.decode(dto.category),
-                difficulty = dto.difficulty,
-                text = HtmlDecoder.decode(dto.question),
-                correctAnswer = correct,
-                options = QuizScorer.shuffleOptions(correct, incorrect)
-            )
+        return when (response.responseCode) {
+            0 -> {
+                val rawList = response.results.ifEmpty { response.result }
+                rawList.map { dto ->
+                    val correct = HtmlDecoder.decode(dto.correctAnswer)
+                    val incorrect = dto.incorrectAnswers.map { HtmlDecoder.decode(it) }
+                    Question(
+                        category = HtmlDecoder.decode(dto.category),
+                        difficulty = dto.difficulty,
+                        text = HtmlDecoder.decode(dto.question),
+                        correctAnswer = correct,
+                        options = QuizScorer.shuffleOptions(correct, incorrect)
+                    )
+                }
+            }
+            5 -> throw IOException("Rate limited: please wait 5 seconds before retrying")
+            1 -> throw IOException("No enough questions for your selected filters")
+            else -> throw IOException("API error, code: ${response.responseCode}")
         }
     }
 

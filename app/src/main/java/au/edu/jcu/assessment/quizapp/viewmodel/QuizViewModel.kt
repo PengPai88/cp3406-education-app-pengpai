@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import au.edu.jcu.assessment.quizapp.data.repository.QuizRepository
 import au.edu.jcu.assessment.quizapp.domain.model.AppSettings
 import au.edu.jcu.assessment.quizapp.domain.model.Question
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,8 +28,11 @@ class QuizViewModel(private val repository: QuizRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(QuizUiState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
+    private var fetchJob: Job? = null
+
     fun startQuiz(settings: AppSettings) {
-        viewModelScope.launch {
+        if (fetchJob?.isActive == true) return
+        fetchJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, finished = false) }
             try {
                 val questions = repository.fetchQuestions(settings)
@@ -37,11 +41,11 @@ class QuizViewModel(private val repository: QuizRepository) : ViewModel() {
                         it.copy(isLoading = false, errorMessage = "No questions available for this selection.")
                     }
                 } else {
-                    _uiState.value = QuizUiState(questions = questions)
+                    _uiState.value = QuizUiState(isLoading = false, questions = questions)
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Failed to load questions: ${e.message}")
+                    it.copy(isLoading = false, errorMessage = e.message ?: "Failed to load questions")
                 }
             }
         }

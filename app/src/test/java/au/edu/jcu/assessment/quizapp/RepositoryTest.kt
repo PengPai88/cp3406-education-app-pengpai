@@ -9,6 +9,7 @@ import au.edu.jcu.assessment.quizapp.data.remote.QuizResponse
 import au.edu.jcu.assessment.quizapp.data.repository.QuizRepository
 import au.edu.jcu.assessment.quizapp.domain.model.AppSettings
 import au.edu.jcu.assessment.quizapp.domain.model.Question
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -67,6 +68,32 @@ class RepositoryTest {
         assertEquals("Ctrl + C", q.correctAnswer)
         assertEquals(4, q.options.size)
         assertTrue(q.options.contains(q.correctAnswer))
+    }
+
+    @Test
+    fun fetchQuestions_fallbackToResultFieldWhenResultsIsEmpty() = runBlocking {
+        val dto = QuestionDto(
+            category = "General",
+            type = "multiple",
+            difficulty = "easy",
+            question = "Sample?",
+            correctAnswer = "A",
+            incorrectAnswers = listOf("B")
+        )
+        val repo = QuizRepository(FakeApi(QuizResponse(0, results = emptyList(), result = listOf(dto))), FakeDao())
+
+        val questions = repo.fetchQuestions(AppSettings())
+
+        assertEquals(1, questions.size)
+        assertEquals("Sample?", questions.first().text)
+    }
+
+    @Test(expected = IOException::class)
+    fun fetchQuestions_throwsIOExceptionWhenRateLimited() {
+        runBlocking {
+            val repo = QuizRepository(FakeApi(QuizResponse(5, results = emptyList(), result = emptyList())), FakeDao())
+            repo.fetchQuestions(AppSettings())
+        }
     }
 
     @Test
