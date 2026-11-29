@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import au.edu.jcu.assessment.quizapp.data.repository.QuizRepository
 import au.edu.jcu.assessment.quizapp.domain.model.AppSettings
 import au.edu.jcu.assessment.quizapp.domain.model.Question
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +32,7 @@ class QuizViewModel(private val repository: QuizRepository) : ViewModel() {
     private var fetchJob: Job? = null
 
     fun startQuiz(settings: AppSettings) {
-        if (fetchJob?.isActive == true) return
+        fetchJob?.cancel() // 取消旧请求，允许新设置发起请求
         fetchJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, finished = false) }
             try {
@@ -44,8 +45,9 @@ class QuizViewModel(private val repository: QuizRepository) : ViewModel() {
                     _uiState.value = QuizUiState(isLoading = false, questions = questions)
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = e.message ?: "Failed to load questions")
+                    it.copy(isLoading = false, errorMessage = e.message ?: "Failed to load quiz")
                 }
             }
         }

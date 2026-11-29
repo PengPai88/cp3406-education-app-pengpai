@@ -51,7 +51,7 @@ fun QuizScreen(
     val state by quizViewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(settings.categoryId, settings.difficulty, settings.amount) {
+    LaunchedEffect(settings) {
         quizViewModel.startQuiz(settings)
     }
 
